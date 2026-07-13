@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fun Group Quiz</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Role Selection Screen -->
+        <div id="roleScreen" class="screen active">
+            <div class="container role-container">
+                <h1>Fun Group Quiz</h1>
+                <p>Select your role:</p>
+                <div class="button-group">
+                    <button class="btn btn-teacher" onclick="selectRole('teacher')">👨‍🏫 Teacher</button>
+                    <button class="btn btn-student" onclick="selectRole('student')">👨‍🎓 Student</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Teacher Dashboard -->
+        <div id="teacherScreen" class="screen">
+            <div class="container">
+                <header class="header">
+                    <h1>Teacher Dashboard</h1>
+                    <button class="btn btn-back" onclick="backToRole()">← Back</button>
+                </header>
+
+                <div class="teacher-content">
+                    <div class="section">
+                        <h2>Start New Game</h2>
+                        <div class="form-group">
+                            <label>Game Code (auto-generated):</label>
+                            <div class="code-display">
+                                <input type="text" id="gameCode" readonly>
+                                <button class="btn btn-small" onclick="generateCode()">Generate Code</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Number of Groups:</label>
+                            <input type="number" id="numGroups" min="2" max="10" value="3" placeholder="Enter number of groups">
+                        </div>
+                        <button class="btn btn-primary" onclick="startGame()">Start Game</button>
+                    </div>
+
+                    <div id="gameControlsSection" class="section hidden">
+                        <h2>Game Controls</h2>
+                        <div class="game-status">
+                            <p><strong>Game Code:</strong> <span id="activeGameCode" class="code-badge"></span></p>
+                            <p><strong>Status:</strong> <span id="gameStatus" class="status-badge">Waiting for players...</span></p>
+                            <p><strong>Players Joined:</strong> <span id="playerCount">0</span></p>
+                        </div>
+
+                        <div class="controls">
+                            <button class="btn btn-success" onclick="endGame()">End Game & Create Groups</button>
+                            <button class="btn btn-danger" onclick="cancelGame()">Cancel Game</button>
+                        </div>
+
+                        <div id="playersListTeacher" class="players-list">
+                            <h3>Players</h3>
+                            <div id="playersList" class="list"></div>
+                        </div>
+                    </div>
+
+                    <div id="resultsSection" class="section hidden">
+                        <h2>Game Results & Grouping</h2>
+                        <div class="controls">
+                            <button class="btn btn-primary" onclick="downloadReport()">📥 Download Report</button>
+                            <button class="btn" onclick="newGame()">Start New Game</button>
+                        </div>
+                        <div id="resultsContent" class="results-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Joining Screen -->
+        <div id="studentJoinScreen" class="screen">
+            <div class="container join-container">
+                <header class="header">
+                    <h1>Join Game</h1>
+                    <button class="btn btn-back" onclick="backToRole()">← Back</button>
+                </header>
+
+                <div class="join-form">
+                    <div class="form-group">
+                        <label>Your Name:</label>
+                        <input type="text" id="studentName" placeholder="Enter your name" maxlength="30">
+                    </div>
+                    <div class="form-group">
+                        <label>Game Code:</label>
+                        <input type="text" id="joinCode" placeholder="Enter game code" maxlength="6" style="text-transform: uppercase;">
+                    </div>
+                    <button class="btn btn-primary" onclick="joinGame()">Join Game</button>
+                    <div id="joinError" class="error-message"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Screen for Students -->
+        <div id="quizScreen" class="screen">
+            <div class="quiz-container">
+                <div class="quiz-header">
+                    <h2 id="studentNameDisplay"></h2>
+                    <div class="quiz-timer">
+                        <span id="waitingMessage">Waiting for quiz to start...</span>
+                    </div>
+                </div>
+
+                <div id="quizContent" class="quiz-content">
+                    <!-- Question will be displayed here -->
+                </div>
+
+                <div class="quiz-footer">
+                    <button class="btn btn-danger" onclick="leaveGame()">Leave Game</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Screen for Students -->
+        <div id="studentResultsScreen" class="screen">
+            <div class="container results-container">
+                <h1>Your Results</h1>
+                <div class="result-card">
+                    <h2 id="studentResultName"></h2>
+                    <div class="score-display">
+                        <p class="score-label">Your Score</p>
+                        <p class="score-value" id="studentResultScore">0</p>
+                    </div>
+                    <div class="group-display hidden" id="groupDisplay">
+                        <p class="group-label">Your Group</p>
+                        <p class="group-value" id="studentGroupName"></p>
+                        <div id="groupMembers" class="group-members"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
