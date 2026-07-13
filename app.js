@@ -8,6 +8,10 @@ const state = {
     numGroups: 3,
     students: {}, // { name: { score: 0, id: timestamp } }
     currentStudent: null,
+    currentQuestion: null,
+    currentQuestionIndex: 0,
+    timerInterval: null,
+    timeRemaining: 30,
     teacherData: {
         players: [],
         groups: []
@@ -47,8 +51,72 @@ function backToRole() {
     state.gameCode = null;
     state.students = {};
     state.currentStudent = null;
+    state.currentQuestion = null;
+    stopTimer();
     state.teacherData = { players: [], groups: [] };
     switchScreen('roleScreen');
+}
+
+// ============================================
+// TIMER FUNCTIONS
+// ============================================
+function startTimer(timeLimit) {
+    // Clear any existing timer
+    stopTimer();
+    
+    state.timeRemaining = timeLimit;
+    updateTimerDisplay();
+    
+    state.timerInterval = setInterval(() => {
+        state.timeRemaining--;
+        updateTimerDisplay();
+        
+        // Color change based on time remaining
+        const timerDisplay = document.getElementById('timerDisplay');
+        if (state.timeRemaining <= 5) {
+            timerDisplay.style.color = '#FF4757';
+            timerDisplay.style.fontWeight = 'bold';
+        } else if (state.timeRemaining <= 10) {
+            timerDisplay.style.color = '#FFB348';
+        } else {
+            timerDisplay.style.color = '#4CAF50';
+        }
+        
+        // Time up!
+        if (state.timeRemaining <= 0) {
+            stopTimer();
+            handleTimeUp();
+        }
+    }, 1000);
+}
+
+function stopTimer() {
+    if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+    }
+}
+
+function updateTimerDisplay() {
+    const timerDisplay = document.getElementById('timerDisplay');
+    if (timerDisplay) {
+        timerDisplay.textContent = state.timeRemaining + 's';
+    }
+}
+
+function handleTimeUp() {
+    // Disable all answer buttons
+    const buttons = document.querySelectorAll('.answer-btn');
+    buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        btn.style.cursor = 'not-allowed';
+    });
+    
+    // Show "Time's up!" message and auto-advance after 2 seconds
+    setTimeout(() => {
+        nextQuestion();
+    }, 2000);
 }
 
 // ============================================
@@ -332,13 +400,43 @@ function displayStudentQuiz() {
     `;
 }
 
+function nextQuestion() {
+    stopTimer();
+    
+    // Get questions
+    const questions = getRandomQuestions(5); // Get 5 questions for demo
+    
+    if (!questions || questions.length === 0) {
+        showStudentResults();
+        return;
+    }
+    
+    if (state.currentQuestionIndex >= questions.length) {
+        showStudentResults();
+        return;
+    }
+    
+    state.currentQuestion = {
+        ...questions[state.currentQuestionIndex],
+        number: state.currentQuestionIndex + 1
+    };
+    
+    showQuestion(state.currentQuestion);
+    
+    // Start timer for this question
+    const timeLimit = getQuestionTimeLimit(state.currentQuestion);
+    startTimer(timeLimit);
+    
+    state.currentQuestionIndex++;
+}
+
 function showQuestion(question) {
     const quizContent = document.getElementById('quizContent');
     
     const answersHtml = question.answers.map((answer, index) => {
         const btnClass = ['btn-a', 'btn-b', 'btn-c', 'btn-d'][index];
         return `
-            <button class="answer-btn ${btnClass}" onclick="answerQuestion(${index}, '${escapeHtml(answer)}')">
+            <button class="answer-btn ${btnClass}" onclick="answerQuestion(${index}, ${question.correct}, '${escapeHtml(answer)}')">
                 ${String.fromCharCode(65 + index)}. ${escapeHtml(answer)}
             </button>
         `;
@@ -355,46 +453,51 @@ function showQuestion(question) {
     `;
 }
 
-function answerQuestion(answerIndex, answerText) {
-    const buttons = document.querySelectorAll('.answer-btn');
-    buttons.forEach((btn, index) => {
-        if (index === answerIndex) {
-            btn.classList.add('selected');
-        } else {
-            btn.classList.remove('selected');
-        }
-    });
+function answerQuestion(answerIndex, correctIndex, answerText) {
+    stopTimer();
     
-    // Simulate answer submission
+    const buttons = document.querySelectorAll('.answer-btn');
+    buttons.forEach(btn => btn.disabled = true);
+    
+    // Check if answer is correct
+    const isCorrect = answerIndex === correctIndex;
+    
+    if (isCorrect) {
+        // Award points based on time remaining
+        const points = Math.max(10, Math.round(state.timeRemaining * 2));
+        state.currentStudent.score += points;
+        
+        // Highlight correct answer in green
+        buttons[correctIndex].style.backgroundColor = '#4CAF50';
+        buttons[correctIndex].style.boxShadow = '0 0 20px rgba(76, 175, 80, 0.8)';
+    } else {
+        // Highlight wrong answer in red and correct answer in green
+        buttons[answerIndex].style.backgroundColor = '#F44336';
+        buttons[correctIndex].style.backgroundColor = '#4CAF50';
+    }
+    
+    // Auto-advance to next question after 2 seconds
     setTimeout(() => {
-        state.currentStudent.score += Math.floor(Math.random() * 20) + 10;
-    }, 500);
+        nextQuestion();
+    }, 2000);
 }
 
 function leaveGame() {
     if (confirm('Are you sure you want to leave the game?')) {
+        stopTimer();
         state.currentStudent = null;
         backToRole();
     }
 }
 
-function showStudentResults(group) {
+function showStudentResults() {
+    stopTimer();
     document.getElementById('studentResultName').textContent = state.currentStudent.name;
     document.getElementById('studentResultScore').textContent = state.currentStudent.score;
     
-    if (group) {
-        const groupDisplay = document.getElementById('groupDisplay');
-        groupDisplay.classList.remove('hidden');
-        document.getElementById('studentGroupName').textContent = group.name;
-        
-        const membersHtml = group.members.map(member => `
-            <div class="group-member">${escapeHtml(member)}</div>
-        `).join('');
-        
-        document.getElementById('groupMembers').innerHTML = `
-            <p style="margin-top: 15px; font-weight: 600;">Your Group Members:</p>
-            ${membersHtml}
-        `;
+    // Update teacher's student list with final score
+    if (state.students[state.currentStudent.name]) {
+        state.students[state.currentStudent.name].score = state.currentStudent.score;
     }
     
     switchScreen('studentResultsScreen');
